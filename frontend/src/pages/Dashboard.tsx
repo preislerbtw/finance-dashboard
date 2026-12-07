@@ -1,12 +1,13 @@
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Wallet } from 'lucide-react'
-import { ReactNode, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { Card, StatCard } from '../components/Card'
 import LimitCard from '../components/LimitCard'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
+import { useChartColors } from '../lib/chartColors'
 import { brl, brlShort, currentMonth, formatDate, monthLabel, shiftMonth } from '../lib/format'
 import { Category, DayPoint, MonthPoint, Summary, Transaction } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
@@ -18,49 +19,14 @@ function greeting() {
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
 }
 
-function Card({ title, subtitle, children, className = '' }: { title: string; subtitle?: string; children: ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-3xl bg-white p-5 shadow-sm ${className}`}>
-      <h2 className="text-base font-semibold text-neutral-950">{title}</h2>
-      {subtitle && <p className="text-sm text-neutral-500">{subtitle}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
-  )
-}
-
-function StatCard({ label, value, icon, highlight = false }: { label: string; value: string; icon: ReactNode; highlight?: boolean }) {
-  return (
-    <div className={`rounded-3xl p-5 ${highlight ? 'bg-linear-to-br from-orange-400 to-orange-600 text-white' : 'bg-white shadow-sm'}`}>
-      <div className="flex items-center justify-between">
-        <span className={`text-sm ${highlight ? 'text-orange-50' : 'text-neutral-500'}`}>{label}</span>
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${highlight ? 'bg-white/20' : 'bg-neutral-100 text-neutral-700'}`}>
-          {icon}
-        </span>
-      </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
-    </div>
-  )
-}
-
 export default function Dashboard() {
   const { user } = useAuth()
-  const { theme } = useTheme()
+  const navigate = useNavigate()
   const [month, setMonth] = useState(currentMonth())
   const year = month.slice(0, 4)
   const isCurrent = month === currentMonth()
 
-  // cores dos gráficos
-  // obs: recharts nao le no css, entao temos que definir aqui mesmo
-  const dark = theme === 'dark'
-  const ink = dark ? '#fafafa' : '#111111'
-  const grid = dark ? '#2a2a2e' : '#EEEEEE'
-  const axis = dark ? '#a1a1aa' : '#737373'
-  const tooltipStyle = {
-    background: dark ? '#27272a' : '#ffffff',
-    border: `1px solid ${dark ? '#3f3f46' : '#e5e5e5'}`,
-    borderRadius: 12,
-    color: ink,
-  }
+  const { dark, ink, grid, axis, tooltipStyle } = useChartColors()
 
   const summary = useFetch<Summary>(`/dashboard/summary?month=${month}`).data
   const monthlyRaw = useFetch<MonthPoint[]>(`/dashboard/monthly?year=${year}`).data
@@ -69,9 +35,22 @@ export default function Dashboard() {
   const categories = useFetch<Category[]>('/categories').data
 
   const monthly = useMemo(
-    () => (monthlyRaw ?? []).map((m) => ({ mes: MESES[m.mes - 1], despesas: m.despesasCentavos, receitas: m.receitasCentavos })),
-    [monthlyRaw],
+    () => (monthlyRaw ?? []).map((m) => ({
+      mes: MESES[m.mes - 1],
+      month: `${year}-${String(m.mes).padStart(2, '0')}`,
+      despesas: m.despesasCentavos,
+      receitas: m.receitasCentavos,
+    })),
+    [monthlyRaw, year],
   )
+
+  // clique em uma coluna do gráfico abre o detalhe daquele mês em outra aba
+  function abrirMes(index: unknown) {
+    const ponto = monthly[Number(index)]
+    if(ponto) {
+      navigate(`/mes/${ponto.month}`)
+    }
+  }
   const daily = useMemo(() => {
     const hoje = new Date().getDate()
     return (dailyRaw ?? [])
@@ -130,14 +109,19 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <Card title="Gasto por mês" subtitle={`Despesas e receitas de ${year}`} className="lg:col-span-3">
+        <Card title="Gasto por mês" subtitle={`Despesas e receitas de ${year}. Clique em um mês para ver os detalhes`} className="lg:col-span-3">
           <div className="mb-2 flex gap-4 text-xs text-neutral-500">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: ink }} /> Despesas</span>
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-orange-500" /> Receitas</span>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthly} barGap={4}>
+              <BarChart
+                data={monthly}
+                barGap={4}
+                onClick={(state) => abrirMes(state?.activeTooltipIndex)}
+                style={{ cursor: 'pointer' }}
+              >
                 <defs>
                   <pattern id="stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <rect width="6" height="6" fill="#FDBA74" />
