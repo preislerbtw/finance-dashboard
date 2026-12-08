@@ -6,3 +6,6 @@
 
 # service Worker
 frontend/public/sw.js linguist-vendored
+
+# build
+frontend/dist/
