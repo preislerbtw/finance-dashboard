@@ -1,25 +1,29 @@
 import { X } from 'lucide-react'
 import { FormEvent, useState } from 'react'
 import { api } from '../lib/api'
-import { fromCentavos, toCentavos, today } from '../lib/format'
+import { brl, fromCentavos, toCentavos, today } from '../lib/format'
+import { ReceiptItem } from '../lib/scan'
 import { Category, Transaction, TransactionType } from '../lib/types'
 import { ErrorMessage } from './AuthLayout'
 
 interface Props {
   categories: Category[]
   initial: Transaction | null
+  preset?: Partial<Pick<Transaction, 'valorCentavos' | 'categoryId' | 'data' | 'descricao'>> // valores já preenchidos para um lançamento novo (ex.: lidos de um recibo)
+  itens?: ReceiptItem[]
   onClose: () => void
   onSaved: () => void
 }
 
-export default function TransactionModal({ categories, initial, onClose, onSaved }: Props) {
+export default function TransactionModal({ categories, initial, preset, itens = [], onClose, onSaved }: Props) {
+  const base = initial ?? preset
   const [tipo, setTipo] = useState<TransactionType>(initial?.tipo ?? 'despesa')
-  const [valor, setValor] = useState(initial ? fromCentavos(initial.valorCentavos) : '')
+  const [valor, setValor] = useState(base?.valorCentavos ? fromCentavos(base.valorCentavos) : '')
   const [categoryId, setCategoryId] = useState(
-    initial?.categoryId ?? categories.find((c) => c.tipo === 'despesa')?.id ?? '',
+    base?.categoryId ?? categories.find((c) => c.tipo === 'despesa')?.id ?? '',
   )
-  const [data, setData] = useState(initial?.data ?? today())
-  const [descricao, setDescricao] = useState(initial?.descricao ?? '')
+  const [data, setData] = useState(base?.data ?? today())
+  const [descricao, setDescricao] = useState(base?.descricao ?? '')
   const [pago, setPago] = useState(initial?.pago ?? true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -58,10 +62,12 @@ export default function TransactionModal({ categories, initial, onClose, onSaved
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-6 shadow-xl sm:rounded-3xl"
+        className="max-h-[92vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:rounded-3xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{initial ? 'Editar lançamento' : 'Novo lançamento'}</h2>
+          <h2 className="text-lg font-semibold">
+            {initial ? 'Editar lançamento' : preset ? 'Confira os dados do recibo' : 'Novo lançamento'}
+          </h2>
           <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100">
             <X size={18} />
           </button>
@@ -113,6 +119,24 @@ export default function TransactionModal({ categories, initial, onClose, onSaved
             <input className={input} placeholder="Ex.: Mercado" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           </label>
         </div>
+
+        {itens.length > 0 && (
+          <details className="rounded-xl bg-neutral-100 px-3.5 py-2.5 text-sm">
+            <summary className="cursor-pointer font-medium text-neutral-700">
+              {itens.length} {itens.length === 1 ? 'item lido' : 'itens lidos'} do recibo
+            </summary>
+            <ul className="mt-2 space-y-1">
+              {itens.map((item, i) => (
+                <li key={i} className="flex justify-between gap-3 text-neutral-600">
+                  <span className="truncate">
+                    {item.quantidade !== 1 && `${item.quantidade}x `}{item.descricao}
+                  </span>
+                  <span className="shrink-0">{brl(item.valorCentavos)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
 
         <label className="flex items-center gap-2 text-sm text-neutral-700">
           <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} className="h-4 w-4 accent-orange-500" />

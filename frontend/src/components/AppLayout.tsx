@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Moon, Receipt, Sun, Tags } from 'lucide-react'
+import { FileText, LayoutDashboard, LogOut, Moon, Receipt, Sun, Tags } from 'lucide-react'
 import { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -9,9 +9,10 @@ const links = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard, end: true },
   { to: '/transacoes', label: 'Transações', icon: Receipt, end: false },
   { to: '/categorias', label: 'Categorias', icon: Tags, end: false },
+  { to: '/relatorios', label: 'Relatórios', icon: FileText, end: false },
 ]
 
-// Rótulo que aparece ao passar o mouse sobre um ícone
+// rótulo que aparece ao passar o mouse sobre um ícone
 function Tip({ children }: { children: ReactNode }) {
   return (
     <span className="pointer-events-none absolute left-full z-10 ml-3 whitespace-nowrap rounded-lg bg-neutral-950 px-2.5 py-1 text-xs text-white opacity-0 transition group-hover:opacity-100">

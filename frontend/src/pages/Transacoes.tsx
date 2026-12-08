@@ -1,8 +1,9 @@
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Camera, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import TransactionModal from '../components/TransactionModal'
 import { api } from '../lib/api'
 import { brl, currentMonth, formatDate } from '../lib/format'
+import { lerRecibo, ReceiptItem } from '../lib/scan'
 import { Category, Transaction } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
 
@@ -10,7 +11,14 @@ export default function Transacoes() {
   const [month, setMonth] = useState(currentMonth())
   const [busca, setBusca] = useState('')
   const [q, setQ] = useState('') // busca com atraso (debounce)
-  const [modal, setModal] = useState<{ item: Transaction | null } | null>(null)
+  const [modal, setModal] = useState<{
+    item: Transaction | null
+    preset?: Partial<Pick<Transaction, 'valorCentavos' | 'categoryId' | 'data' | 'descricao'>>
+    itens?: ReceiptItem[]
+  } | null>(null)
+  const [lendo, setLendo] = useState(false)
+  const [erroRecibo, setErroRecibo] = useState('')
+  const fotoRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setQ(busca.trim()), 300)
@@ -24,6 +32,34 @@ export default function Transacoes() {
   const items = list.data ?? []
   const receitas = items.filter((t) => t.tipo === 'receita').reduce((s, t) => s + t.valorCentavos, 0)
   const despesas = items.filter((t) => t.tipo === 'despesa').reduce((s, t) => s + t.valorCentavos, 0)
+
+  // foto do recibo -> IA lê -> abre o formulário preenchido para conferir
+  async function escanear(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // permite escolher a mesma foto de novo
+    if (!file) return
+    setErroRecibo('')
+    setLendo(true)
+    try {
+      const despesas = (categories.data ?? []).filter((c) => c.tipo === 'despesa')
+      const r = await lerRecibo(file, despesas.map((c) => c.nome))
+      const categoria = despesas.find((c) => c.nome === r.categoria)
+      setModal({
+        item: null,
+        preset: {
+          valorCentavos: r.totalCentavos ?? undefined,
+          data: r.data && /^\d{4}-\d{2}-\d{2}$/.test(r.data) ? r.data : undefined,
+          descricao: r.estabelecimento ?? '',
+          categoryId: categoria?.id,
+        },
+        itens: r.itens,
+      })
+    } catch (err) {
+      setErroRecibo(err instanceof Error ? err.message : 'Não consegui ler o recibo')
+    } finally {
+      setLendo(false)
+    }
+  }
 
   async function togglePago(t: Transaction) {
     await api(`/transactions/${t.id}`, { method: 'PUT', body: { pago: !t.pago } })
@@ -43,14 +79,30 @@ export default function Transacoes() {
           <h1 className="text-3xl font-semibold text-neutral-950">Transações</h1>
           <p className="text-sm text-neutral-500">Anote e acompanhe cada gasto e receita</p>
         </div>
-        <button
-          onClick={() => setModal({ item: null })}
-          disabled={!categories.data?.length}
-          className="flex items-center gap-2 rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50"
-        >
-          <Plus size={18} /> Novo lançamento
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {/* no celular, capture abre direto a câmera traseira */}
+          <input ref={fotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={escanear} />
+          <button
+            onClick={() => fotoRef.current?.click()}
+            disabled={lendo || !categories.data?.length}
+            className="flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 disabled:opacity-50"
+          >
+            {lendo ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
+            {lendo ? 'Lendo recibo...' : 'Escanear recibo'}
+          </button>
+          <button
+            onClick={() => setModal({ item: null })}
+            disabled={!categories.data?.length}
+            className="flex items-center gap-2 rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50"
+          >
+            <Plus size={18} /> Novo lançamento
+          </button>
+        </div>
       </header>
+
+      {erroRecibo && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{erroRecibo}</p>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <input
@@ -132,6 +184,8 @@ export default function Transacoes() {
         <TransactionModal
           categories={categories.data}
           initial={modal.item}
+          preset={modal.preset}
+          itens={modal.itens}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null)

@@ -7,6 +7,9 @@ export default defineConfig({
   envDir: '..',
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:3333' },
+    proxy: {
+      '/api': 'http://localhost:3333',
+      '/scan': 'http://localhost:8000',
+    },
   },
 })

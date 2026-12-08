@@ -5,10 +5,13 @@ import {
 } from 'recharts'
 import { Link, useNavigate } from 'react-router-dom'
 import { Card, StatCard } from '../components/Card'
+import CategoryDonut from '../components/CategoryDonut'
+import DeltaBadge from '../components/DeltaBadge'
 import LimitCard from '../components/LimitCard'
+import ReportBanner from '../components/ReportBanner'
 import { useAuth } from '../context/AuthContext'
 import { useChartColors } from '../lib/chartColors'
-import { brl, brlShort, currentMonth, formatDate, monthLabel, shiftMonth } from '../lib/format'
+import { brl, brlShort, currentMonth, formatDate, monthLabel, monthTitle, shiftMonth } from '../lib/format'
 import { Category, DayPoint, MonthPoint, Summary, Transaction } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
 
@@ -26,31 +29,26 @@ export default function Dashboard() {
   const year = month.slice(0, 4)
   const isCurrent = month === currentMonth()
 
-  const { dark, ink, grid, axis, tooltipStyle } = useChartColors()
+  // clicar numa barra abre os lançamentos daquele mês (rota /mes/:month, formato YYYY-MM)
+  const goToMonth = (index: unknown) => {
+    const i = Number(index)
+    if (Number.isInteger(i) && i >= 0 && i < 12) navigate(`/mes/${year}-${String(i + 1).padStart(2, '0')}`)
+  }
+
+  const { dark, ink, grid, axis, cursor, tooltipStyle } = useChartColors()
 
   const summary = useFetch<Summary>(`/dashboard/summary?month=${month}`).data
+  const previousMonth = shiftMonth(month, -1)
+  const previous = useFetch<Summary>(`/dashboard/summary?month=${previousMonth}`).data
   const monthlyRaw = useFetch<MonthPoint[]>(`/dashboard/monthly?year=${year}`).data
   const dailyRaw = useFetch<DayPoint[]>(`/dashboard/daily?month=${month}`).data
   const recentRaw = useFetch<Transaction[]>(`/transactions?month=${month}`).data
   const categories = useFetch<Category[]>('/categories').data
 
   const monthly = useMemo(
-    () => (monthlyRaw ?? []).map((m) => ({
-      mes: MESES[m.mes - 1],
-      month: `${year}-${String(m.mes).padStart(2, '0')}`,
-      despesas: m.despesasCentavos,
-      receitas: m.receitasCentavos,
-    })),
-    [monthlyRaw, year],
+    () => (monthlyRaw ?? []).map((m) => ({ mes: MESES[m.mes - 1], despesas: m.despesasCentavos, receitas: m.receitasCentavos })),
+    [monthlyRaw],
   )
-
-  // clique em uma coluna do gráfico abre o detalhe daquele mês em outra aba
-  function abrirMes(index: unknown) {
-    const ponto = monthly[Number(index)]
-    if(ponto) {
-      navigate(`/mes/${ponto.month}`)
-    }
-  }
   const daily = useMemo(() => {
     const hoje = new Date().getDate()
     return (dailyRaw ?? [])
@@ -62,7 +60,10 @@ export default function Dashboard() {
   const despesas = summary?.totalDespesasCentavos ?? 0
   const receitas = summary?.totalReceitasCentavos ?? 0
   const porCategoria = summary?.despesasPorCategoria ?? []
-  const totalCat = porCategoria.reduce((s, c) => s + c.total, 0)
+  const prevDespesas = previous?.totalDespesasCentavos ?? 0
+  const prevReceitas = previous?.totalReceitasCentavos ?? 0
+  // no mês atual, o "mês anterior" é o relatório que acabou de fechar
+  const showReportBanner = isCurrent && new Date().getDate() <= 10 && prevDespesas + prevReceitas > 0
   const recent = (recentRaw ?? []).slice(0, 5)
 
   const firstName = user?.nome.split(' ')[0]
@@ -74,7 +75,7 @@ export default function Dashboard() {
           <h1 className="text-3xl font-semibold text-neutral-950">
             {greeting()}, {firstName}
           </h1>
-          <p className="text-sm capitalize text-neutral-500">Resumo de {monthLabel(month)}</p>
+          <p className="text-sm text-neutral-500">Resumo de {monthLabel(month)}</p>
           {!isCurrent && (
             <button onClick={() => setMonth(currentMonth())} className="mt-1 text-xs font-medium text-orange-600 hover:underline">
               Voltar ao mês atual
@@ -90,7 +91,7 @@ export default function Dashboard() {
           >
             <ChevronLeft size={18} />
           </button>
-          <span className="min-w-36 text-center text-sm font-medium capitalize text-neutral-900">{monthLabel(month)}</span>
+          <span className="min-w-36 text-center text-sm font-medium text-neutral-900">{monthTitle(month)}</span>
           <button
             onClick={() => setMonth(shiftMonth(month, 1))}
             disabled={isCurrent}
@@ -102,9 +103,22 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {showReportBanner && <ReportBanner month={previousMonth} />}
+
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard highlight label="Despesas do mês" value={brl(despesas)} icon={<ArrowDownRight size={18} />} />
-        <StatCard label="Receitas do mês" value={brl(receitas)} icon={<ArrowUpRight size={18} />} />
+        <StatCard
+          highlight
+          label="Despesas do mês"
+          value={brl(despesas)}
+          icon={<ArrowDownRight size={18} />}
+          footer={<DeltaBadge current={despesas} previous={prevDespesas} goodWhen="down" onAccent />}
+        />
+        <StatCard
+          label="Receitas do mês"
+          value={brl(receitas)}
+          icon={<ArrowUpRight size={18} />}
+          footer={<DeltaBadge current={receitas} previous={prevReceitas} />}
+        />
         <StatCard label="Saldo" value={brl(receitas - despesas)} icon={<Wallet size={18} />} />
       </div>
 
@@ -116,12 +130,7 @@ export default function Dashboard() {
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={monthly}
-                barGap={4}
-                onClick={(state) => abrirMes(state?.activeTooltipIndex)}
-                style={{ cursor: 'pointer' }}
-              >
+              <BarChart data={monthly} barGap={4} onClick={(state) => goToMonth(state?.activeTooltipIndex)} style={{ cursor: 'pointer' }}>
                 <defs>
                   <pattern id="stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <rect width="6" height="6" fill="#FDBA74" />
@@ -132,7 +141,7 @@ export default function Dashboard() {
                 <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: axis }} />
                 <YAxis axisLine={false} tickLine={false} width={36} tickFormatter={brlShort} tick={{ fontSize: 12, fill: axis }} />
                 <Tooltip
-                  cursor={{ fill: dark ? '#27272a' : '#F5F5F4' }}
+                  cursor={{ fill: cursor }}
                   contentStyle={tooltipStyle}
                   labelStyle={{ color: ink }}
                   formatter={(v) => brl(Number(v))}
@@ -145,23 +154,7 @@ export default function Dashboard() {
         </Card>
 
         <Card title="Por categoria" subtitle="Onde o dinheiro foi neste mês" className="lg:col-span-2">
-          {porCategoria.length === 0 ? (
-            <p className="text-sm text-neutral-500">Nenhuma despesa neste mês.</p>
-          ) : (
-            <ul className="space-y-4">
-              {porCategoria.map((c) => (
-                <li key={c.categoryId}>
-                  <div className="flex justify-between text-sm">
-                    <span className="font-medium text-neutral-800">{c.nome}</span>
-                    <span className="text-neutral-500">{brl(c.total)}</span>
-                  </div>
-                  <div className="mt-1.5 h-2 rounded-full bg-neutral-100">
-                    <div className="h-2 rounded-full" style={{ width: `${(c.total / totalCat) * 100}%`, background: c.cor }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CategoryDonut data={porCategoria} />
         </Card>
       </div>
 

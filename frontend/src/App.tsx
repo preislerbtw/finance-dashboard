@@ -7,6 +7,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Transacoes from './pages/Transacoes'
 import DetailsMonth from './pages/DetailsMonth'
+import Relatorios from './pages/Relatorios'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/transacoes" element={<Transacoes />} />
           <Route path="/categorias" element={<Categorias />} />
           <Route path="/mes/:month" element={<DetailsMonth />} />
+          <Route path="/relatorios" element={<Relatorios />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

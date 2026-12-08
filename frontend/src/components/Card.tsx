@@ -22,7 +22,7 @@ export function Card({ title, subtitle, children, className = '', action }: {
   )
 }
 
-export function StatCard({ label, value, icon, highlight = false }: { label: string; value: string; icon: ReactNode; highlight?: boolean }) {
+export function StatCard({ label, value, icon, highlight = false, footer }: { label: string; value: string; icon: ReactNode; highlight?: boolean; footer?: ReactNode }) {
   return (
     <div className={`rounded-3xl p-5 ${highlight ? 'bg-linear-to-br from-orange-400 to-orange-600 text-white' : 'bg-white shadow-sm'}`}>
       <div className="flex items-center justify-between">
@@ -32,6 +32,7 @@ export function StatCard({ label, value, icon, highlight = false }: { label: str
         </span>
       </div>
       <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
+      {footer}
     </div>
   )
 }

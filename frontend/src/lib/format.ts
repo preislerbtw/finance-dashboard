@@ -41,3 +41,9 @@ export const monthLabel = (month: string) => {
   const [y, m] = month.split('-').map(Number)
   return new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 }
+
+// 'dezembro de 2026' -> 'Dezembro de 2026' (só a primeira letra; o CSS "capitalize" põe "De" maiúsculo)
+export const monthTitle = (month: string) => {
+  const label = monthLabel(month)
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}

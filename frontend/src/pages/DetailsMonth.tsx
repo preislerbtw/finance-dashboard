@@ -4,7 +4,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card, StatCard } from '../components/Card'
 import { useChartColors } from '../lib/chartColors'
-import { brl, brlShort, currentMonth, formatDate, monthLabel, shiftMonth } from '../lib/format'
+import { brl, brlShort, currentMonth, formatDate, monthTitle, shiftMonth } from '../lib/format'
 import { Category, DayPoint, Summary, Transaction } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
 
@@ -79,7 +79,7 @@ export default function MesDetalhe() {
       <header className="mb-2 flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link to="/" className="text-xs font-medium text-orange-600 hover:underline">Voltar ao painel</Link>
-          <h1 className="text-3xl font-semibold capitalize text-neutral-950">{monthLabel(mes)}</h1>
+          <h1 className="text-3xl font-semibold text-neutral-950">{monthTitle(mes)}</h1>
           <p className="text-sm text-neutral-500">Tudo o que entrou e saiu neste mês</p>
         </div>
 
@@ -92,7 +92,7 @@ export default function MesDetalhe() {
           >
             <ChevronLeft size={18} />
           </Link>
-          <span className="min-w-36 text-center text-sm font-medium capitalize text-neutral-900">{monthLabel(mes)}</span>
+          <span className="min-w-36 text-center text-sm font-medium text-neutral-900">{monthTitle(mes)}</span>
           {isCurrent ? (
             <span className="p-2 text-neutral-600 opacity-30"><ChevronRight size={18} /></span>
           ) : (
