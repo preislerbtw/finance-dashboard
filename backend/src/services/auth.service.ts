@@ -9,13 +9,18 @@ const DEFAULT_CATEGORIES: Omit<Category, 'id' | 'userId'>[] = [
   { nome: 'Salário', tipo: 'receita', cor: '#22c55e' },
   { nome: 'Mercado', tipo: 'despesa', cor: '#f97316' },
   { nome: 'Moradia', tipo: 'despesa', cor: '#3b82f6' },
-  { nome: 'Contas (luz, água, internet)', tipo: 'despesa', cor: '#eab308' },
+  { nome: 'Contas', tipo: 'despesa', cor: '#eab308' },
   { nome: 'Transporte', tipo: 'despesa', cor: '#8b5cf6' },
   { nome: 'Saúde', tipo: 'despesa', cor: '#ef4444' },
   { nome: 'Lazer', tipo: 'despesa', cor: '#ec4899' },
   { nome: 'Outros', tipo: 'despesa', cor: '#6b7280' },
   { nome: 'Comida', tipo: 'despesa', cor: '#14b8a6' },
   { nome: 'Presentes', tipo: 'despesa', cor: '#a855f7' },
+  { nome: 'Roupas', tipo: 'despesa', cor: '#f43f5e' },
+  { nome: 'Higiene', tipo: 'despesa', cor: '#eab308' },
+  { nome: 'Educação', tipo: 'despesa', cor: '#3b82f6' },
+  { nome: 'Imprevistos', tipo: 'despesa', cor: '#f97316' },
+
 ]
 
 export class AuthService {
