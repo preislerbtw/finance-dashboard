@@ -2,8 +2,6 @@
 
 A personal finance management application designed to help users track income, expenses, organize transactions, and manage their financial activities.
 
-> **Live Demo:** [Finance Dashboard](https://finance-dashboard-demo.vercel.app)
-
 ## Features
 
 ### Current Features
