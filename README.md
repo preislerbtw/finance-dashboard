@@ -34,7 +34,7 @@ A personal finance management application designed to help users track income, e
 | **Database** | PostgreSQL |
 | **Authentication** | JWT, bcryptjs |
 | **Validation** | Zod |
-| **Infrastructure** | Docker, Docker Compose, Vercel |
+| **Infrastructure** | Docker, Docker Compose, Vercel, Supabase, Render |
 
 ## Project Structure
 
