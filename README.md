@@ -1,69 +1,44 @@
-Finance Dashboard
+# Finance Dashboard
 
-A personal finance management application for tracking income, expenses, managing financial categories, and monitoring financial activity.
+A personal finance management application designed to help users track income, expenses, organize transactions, and manage their financial activities.
 
-Live Demo: Finance Dashboard
+> **Live Demo:** [Finance Dashboard](https://finance-dashboard-demo.vercel.app)
 
-Repository: GitHub
+## Features
 
-Features
-Current Features
-User registration and authentication.
-JWT-based authentication.
-Password hashing with bcrypt.
-Income and expense management.
-Custom financial categories.
-Transaction history and filtering.
-Monthly spending limits.
-Financial summaries and reporting.
-Planned Features
+### Current Features
+- User registration and authentication
+- JWT authentication
+- Password hashing with bcrypt
+- Income and expense tracking
+- Custom financial categories
+- Transaction management
+- Monthly spending limits
+- Financial summaries and reports
 
-Savings Goals
+### Planned Features
+- **Savings Goals:** Create financial goals, set target amounts and deadlines, and track progress.
+- **CSV Export:** Export monthly transactions and financial data.
+- **Bank Statement Import:** Import bank statements in CSV and OFX formats.
+- **AI Categorization:** Use Google Gemini to automatically suggest transaction categories.
+- **Duplicate Detection:** Identify potential duplicate transactions during imports.
 
-Create financial goals with target amounts and deadlines.
-Track savings progress through progress bars.
-Record contributions and monitor remaining amounts.
+## Tech Stack
 
-Transaction Import and Export
+| Category | Technologies |
+| :--- | :--- |
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS |
+| **Routing** | React Router |
+| **Charts** | Recharts |
+| **Backend** | Node.js, Express, TypeScript |
+| **Database** | PostgreSQL |
+| **Authentication** | JWT, bcryptjs |
+| **Validation** | Zod |
+| **Infrastructure** | Docker, Docker Compose, Vercel |
 
-Export transactions to CSV.
-Import bank statements in CSV and OFX formats.
-Detect potential duplicate transactions.
-Review imported transactions before saving.
+## Project Structure
 
-AI-Powered Categorization
-
-Use Google Gemini to analyze transaction descriptions.
-Automatically suggest existing financial categories.
-Allow users to review and edit suggestions before importing.
-Tech Stack
-
-Frontend
-
-React
-TypeScript
-Vite
-Tailwind CSS
-React Router
-Recharts
-
-Backend
-
-Node.js
-Express
-TypeScript
-PostgreSQL
-JWT
-bcryptjs
-Zod
-
-Infrastructure
-
-Docker
-Docker Compose
-Vercel
-Project Structure
-text
+```text
 finance-dashboard/
 ├── backend/
 │   ├── db/
@@ -77,82 +52,87 @@ finance-dashboard/
 ├── docker-compose.yml
 ├── vercel.json
 └── README.md
+```
 
-Getting Started
-Prerequisites
-Node.js
-npm
-Docker
-Docker Compose
-PostgreSQL
-1. Clone the repository
-bash
-git clone https://github.com/preislerbtw/finance-dashboard.git
+## Getting Started
 
-cd finance-dashboard
+### Prerequisites
+- Node.js
+- npm
+- Docker
+- Docker Compose
+- PostgreSQL
 
-2. Configure environment variables
+### Installation
 
-Create a .env file with the required configuration:
+1. **Clone the repository**
+   ```bash
+   git clone [https://github.com/preislerbtw/finance-dashboard.git](https://github.com/preislerbtw/finance-dashboard.git)
+   cd finance-dashboard
+   ```
 
-env
-PORT=3333
-JWT_SECRET=your_jwt_secret
-DATABASE_URL=your_postgresql_connection_string
+2. **Configure environment variables**
+   Create a `.env` file with the following variables:
+   ```env
+   PORT=3333
+   JWT_SECRET=your_jwt_secret
+   DATABASE_URL=your_postgresql_connection_string
+   ```
 
-3. Start the database
-bash
-docker compose up -d db
+3. **Start the database**
+   ```bash
+   docker compose up -d db
+   ```
 
-4. Install and run the backend
-bash
-cd backend
-npm install
-npm run db:migrate
-npm run dev
+4. **Install and start the backend**
+   ```bash
+   cd backend
+   npm install
+   npm run db:migrate
+   npm run dev
+   ```
 
-5. Install and run the frontend
+5. **Install and start the frontend**
+   Open another terminal:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-Open another terminal:
-
-bash
-cd frontend
-npm install
-npm run dev
-
-
-The frontend will be available at:
-
-text
+The application will be available at:
+```text
 http://localhost:5173
+```
 
-Database
+## Database
 
-The application uses PostgreSQL with the following main tables:
+The application uses **PostgreSQL** with the following main tables:
 
-Table	Description
-users	User accounts
-categories	Financial categories
-transactions	Income and expenses
-settings	User preferences and financial settings
+| Table | Description |
+| :--- | :--- |
+| `users` | Stores user accounts |
+| `categories` | Stores financial categories |
+| `transactions` | Stores income and expenses |
+| `settings` | Stores user financial settings |
 
-Transaction amounts are stored as integers in cents to avoid floating-point precision issues.
+> Transaction amounts are stored as integers in cents to avoid floating-point precision issues.
 
-Roadmap
-User registration and authentication
-Financial categories
-Income and expense management
-Monthly spending limits
-Savings goals
-CSV transaction export
-CSV bank statement import
-OFX bank statement import
-AI-powered categorization with Gemini
-Duplicate transaction detection
-Author
+## Roadmap
 
-preislerbtw
+- [x] User authentication
+- [x] Financial categories
+- [x] Income and expense tracking
+- [x] Monthly spending limits
+- [ ] Savings goals
+- [ ] CSV export
+- [ ] CSV bank statement import
+- [ ] OFX bank statement import
+- [ ] Gemini AI categorization
+- [ ] Duplicate transaction detection
 
-GitHub Profile
+## Author
 
-If you find this project useful, consider giving it a star.
+**preislerbtw** — [GitHub Profile](https://github.com/preislerbtw)
+
+If you find this project useful, consider giving it a star!
