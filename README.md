@@ -1,52 +1,54 @@
 # Finance Dashboard
 
-A personal finance management application designed to help users track income, expenses, organize transactions, and manage their financial activities.
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
+A full-stack personal finance application to track income and expenses, organize transactions by category, and keep monthly spending under control.
 
 ## Features
 
-### Current Features
-- User registration and authentication
-- JWT authentication
-- Password hashing with bcrypt
-- Income and expense tracking
-- Custom financial categories
-- Transaction management
-- Monthly spending limits
-- Financial summaries and reports
+- **Authentication:** user registration and login with JWT, passwords hashed with bcrypt
+- **Income & expense tracking:** full transaction management
+- **Custom categories:** create and organize your own financial categories
+- **Monthly spending limits:** set limits and monitor your budget
+- **Reports & summaries:** overview of your financial activity
 
-### Planned Features
-- **Savings Goals:** Create financial goals, set target amounts and deadlines, and track progress.
-- **CSV Export:** Export monthly transactions and financial data.
-- **Bank Statement Import:** Import bank statements in CSV and OFX formats.
-- **AI Categorization:** Use Google Gemini to automatically suggest transaction categories.
-- **Duplicate Detection:** Identify potential duplicate transactions during imports.
+## Roadmap
+
+- [x] User authentication
+- [x] Financial categories
+- [x] Income and expense tracking
+- [x] Monthly spending limits
+- [ ] **Savings goals:** target amounts, deadlines, and progress tracking
+- [ ] **CSV export:** monthly transactions and financial data
+- [ ] **Bank statement import:** CSV and OFX formats
+- [ ] **AI categorization:** automatic category suggestions with Google Gemini
+- [ ] **Duplicate detection:** flag potential duplicates during imports
 
 ## Tech Stack
 
 | Category | Technologies |
 | :--- | :--- |
-| **Frontend** | React, TypeScript, Vite, Tailwind CSS |
-| **Routing** | React Router |
-| **Charts** | Recharts |
-| **Backend** | Node.js, Express, TypeScript |
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS, React Router, Recharts |
+| **Backend** | Node.js, Express, TypeScript, Zod |
 | **Database** | PostgreSQL |
-| **Authentication** | JWT, bcryptjs |
-| **Validation** | Zod |
+| **Auth** | JWT, bcryptjs |
 | **Infrastructure** | Docker, Docker Compose, Vercel, Supabase, Render |
 
 ## Project Structure
 
 ```text
 finance-dashboard/
-├── backend/
-│   ├── db/
-│   ├── src/
-│   └── package.json
-├── frontend/
+├── backend/            # Express API
+│   ├── db/             # Migrations and database scripts
+│   └── src/
+├── frontend/           # React app
 │   ├── public/
-│   ├── src/
-│   └── package.json
-├── scanner/
+│   └── src/
+├── scanner/            # Receipt scanning module
 ├── docker-compose.yml
 ├── vercel.json
 └── README.md
@@ -55,34 +57,42 @@ finance-dashboard/
 ## Getting Started
 
 ### Prerequisites
-- Node.js
+
+- [Node.js](https://nodejs.org/) 18+
 - npm
-- Docker
-- Docker Compose
-- PostgreSQL
+- [Docker](https://www.docker.com/) and Docker Compose
+
+> PostgreSQL runs inside Docker, so you don't need to install it locally.
 
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
-   git clone [https://github.com/preislerbtw/finance-dashboard.git](https://github.com/preislerbtw/finance-dashboard.git)
+   git clone https://github.com/preislerbtw/finance-dashboard.git
    cd finance-dashboard
    ```
 
 2. **Configure environment variables**
-   Create a `.env` file with the following variables:
+
+   Create a `.env` file in the `backend/` folder:
+
    ```env
    PORT=3333
    JWT_SECRET=your_jwt_secret
-   DATABASE_URL=your_postgresql_connection_string
+   DATABASE_URL=postgresql://user:password@localhost:5432/finance_dashboard
    ```
 
+   > Use the same credentials defined in `docker-compose.yml`.
+
 3. **Start the database**
+
    ```bash
    docker compose up -d db
    ```
 
-4. **Install and start the backend**
+4. **Run the backend**
+
    ```bash
    cd backend
    npm install
@@ -90,47 +100,29 @@ finance-dashboard/
    npm run dev
    ```
 
-5. **Install and start the frontend**
-   Open another terminal:
+5. **Run the frontend** (in another terminal)
+
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
 
-The application will be available at:
-```text
-http://localhost:5173
-```
+6. **Open the app** at [http://localhost:5173](http://localhost:5173)
 
 ## Database
 
-The application uses **PostgreSQL** with the following main tables:
-
 | Table | Description |
 | :--- | :--- |
-| `users` | Stores user accounts |
-| `categories` | Stores financial categories |
-| `transactions` | Stores income and expenses |
-| `settings` | Stores user financial settings |
+| `users` | User accounts |
+| `categories` | Financial categories |
+| `transactions` | Income and expenses |
+| `settings` | User financial settings |
 
-> Transaction amounts are stored as integers in cents to avoid floating-point precision issues.
-
-## Roadmap
-
-- [x] User authentication
-- [x] Financial categories
-- [x] Income and expense tracking
-- [x] Monthly spending limits
-- [ ] Savings goals
-- [ ] CSV export
-- [ ] CSV bank statement import
-- [ ] OFX bank statement import
-- [ ] Gemini AI categorization
-- [ ] Duplicate transaction detection
+> 💡 Transaction amounts are stored as **integers in cents** to avoid floating-point precision issues.
 
 ## Author
 
-**preislerbtw** — [GitHub Profile](https://github.com/preislerbtw)
+**Jorge Preisler** — [@preislerbtw](https://github.com/preislerbtw)
 
-If you find this project useful, consider giving it a star!
+If you find this project useful, consider giving it a ⭐!
