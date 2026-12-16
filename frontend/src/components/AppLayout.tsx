@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, LogOut, Moon, Receipt, Sun, Tags } from 'lucide-react'
+import { FileText, LayoutDashboard, LogOut, Moon, Receipt, Sun, Tags, Target } from 'lucide-react'
 import { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -6,10 +6,11 @@ import { useTheme } from '../context/ThemeContext'
 import ThemeToggle from './ThemeToggle'
 
 const links = [
-  { to: '/', label: 'Visão geral', icon: LayoutDashboard, end: true },
-  { to: '/transacoes', label: 'Transações', icon: Receipt, end: false },
-  { to: '/categorias', label: 'Categorias', icon: Tags, end: false },
-  { to: '/relatorios', label: 'Relatórios', icon: FileText, end: false },
+  { to: '/', label: 'Visão geral', curto: 'Início', icon: LayoutDashboard, end: true },
+  { to: '/transacoes', label: 'Transações', curto: 'Transações', icon: Receipt, end: false },
+  { to: '/categorias', label: 'Categorias', curto: 'Categorias', icon: Tags, end: false },
+  { to: '/planejamento', label: 'Planejamento', curto: 'Planejar', icon: Target, end: false },
+  { to: '/relatorios', label: 'Relatórios', curto: 'Relatórios', icon: FileText, end: false },
 ]
 
 // rótulo que aparece ao passar o mouse sobre um ícone
@@ -84,28 +85,26 @@ export default function AppLayout() {
 
       {/* barra inferior (celular) */}
       <nav className="fixed inset-x-3 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom))] flex items-center justify-around rounded-2xl bg-neutral-950 p-2 text-white shadow-lg lg:hidden">
-        {links.map(({ to, label, icon: Icon, end }) => (
+        {links.map(({ to, curto, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 rounded-xl px-3.5 py-1.5 text-[11px] ${
+              `flex flex-col items-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10px] ${
                 isActive ? 'bg-orange-500 text-white' : 'text-neutral-400'
               }`
             }
           >
             <Icon size={20} />
-            {label}
+            {curto}
           </NavLink>
         ))}
-        <button onClick={toggle} className="flex flex-col items-center gap-0.5 px-3.5 py-1.5 text-[11px] text-neutral-400">
+        <button onClick={toggle} aria-label="Trocar tema" className="flex flex-col items-center px-1.5 py-2.5 text-neutral-400">
           {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-          Tema
         </button>
-        <button onClick={logout} className="flex flex-col items-center gap-0.5 px-3.5 py-1.5 text-[11px] text-neutral-400">
+        <button onClick={logout} aria-label="Sair" className="flex flex-col items-center px-1.5 py-2.5 text-neutral-400">
           <LogOut size={20} />
-          Sair
         </button>
       </nav>
     </div>

@@ -1,4 +1,6 @@
-import { Camera, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Camera, Download, FileUp, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import ImportModal from '../components/ImportModal'
+import { downloadFile } from '../lib/download'
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import TransactionModal from '../components/TransactionModal'
 import { api } from '../lib/api'
@@ -18,6 +20,7 @@ export default function Transacoes() {
   } | null>(null)
   const [lendo, setLendo] = useState(false)
   const [erroRecibo, setErroRecibo] = useState('')
+  const [importando, setImportando] = useState(false)
   const fotoRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -61,6 +64,16 @@ export default function Transacoes() {
     }
   }
 
+  async function exportar() {
+    setErroRecibo('')
+    try {
+      await downloadFile(`/transactions/export?month=${month}`, `transacoes-${month}.csv`)
+    }
+    catch (err) {
+      setErroRecibo(err instanceof Error ? err.message : 'Não consegui exportar')
+    }
+  }
+
   async function togglePago(t: Transaction) {
     await api(`/transactions/${t.id}`, { method: 'PUT', body: { pago: !t.pago } })
     list.reload()
@@ -89,6 +102,19 @@ export default function Transacoes() {
           >
             {lendo ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
             {lendo ? 'Lendo recibo...' : 'Escanear recibo'}
+          </button>
+          <button
+            onClick={() => setImportando(true)}
+            disabled={!categories.data?.length}
+            className="flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 disabled:opacity-50"
+          >
+            <FileUp size={18} /> Importar
+          </button>
+          <button
+            onClick={exportar}
+            className="flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100"
+          >
+            <Download size={18} /> Exportar
           </button>
           <button
             onClick={() => setModal({ item: null })}
@@ -179,6 +205,17 @@ export default function Transacoes() {
           })}
         </ul>
       </section>
+
+      {importando && categories.data && (
+        <ImportModal
+          categories={categories.data}
+          onClose={() => setImportando(false)}
+          onImported={() => {
+            setImportando(false)
+            list.reload()
+          }}
+        />
+      )}
 
       {modal && categories.data && (
         <TransactionModal

@@ -1,13 +1,14 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import AppLayout from './components/AppLayout'
-import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
-import Categorias from './pages/Categorias'
-import Dashboard from './pages/Dashboard'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Transacoes from './pages/Transacoes'
-import DetailsMonth from './pages/DetailsMonth'
-import Relatorios from './pages/Relatorios'
+import { Navigate, Route, Routes } from "react-router-dom";
+import AppLayout from "./components/AppLayout";
+import { ProtectedRoute, PublicOnlyRoute } from "./components/ProtectedRoute";
+import Categorias from "./pages/Categorias";
+import Dashboard from "./pages/Dashboard";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Transacoes from "./pages/Transacoes";
+import DetailsMonth from "./pages/DetailsMonth";
+import Relatorios from "./pages/Relatorios";
+import Planejamento from "./pages/Planejamento";
 
 export default function App() {
   return (
@@ -23,9 +24,10 @@ export default function App() {
           <Route path="/categorias" element={<Categorias />} />
           <Route path="/mes/:month" element={<DetailsMonth />} />
           <Route path="/relatorios" element={<Relatorios />} />
+          <Route path="/planejamento" element={<Planejamento />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-  )
+  );
 }
