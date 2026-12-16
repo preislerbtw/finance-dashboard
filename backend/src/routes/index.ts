@@ -1,13 +1,19 @@
 import { Router } from 'express'
 import { AppError } from '../errors'
 import { requireAuth } from '../middleware/auth'
+import { createAuthLimiters } from '../middleware/rateLimit'
 import { Repositories } from '../repositories/interfaces'
 import {
-  categorySchema, categoryUpdateSchema, listQuerySchema, loginSchema, monthlyQuerySchema,
-  registerSchema, settingsSchema, summaryQuerySchema, transactionSchema, transactionUpdateSchema,
+  budgetQuerySchema, budgetSchema, categorySchema, categoryUpdateSchema, depositSchema,
+  exportQuerySchema, goalSchema, goalUpdateSchema, importSchema, listQuerySchema, loginSchema,
+  monthlyQuerySchema, registerSchema, settingsSchema, summaryQuerySchema, transactionSchema,
+  transactionUpdateSchema,
 } from '../schemas'
 import { AuthService } from '../services/auth.service'
+import { BudgetService } from '../services/budget.service'
 import { CategoryService } from '../services/category.service'
+import { CsvService } from '../services/csv.service'
+import { GoalService } from '../services/goal.service'
 import { TransactionService } from '../services/transaction.service'
 
 export function createRoutes(repos: Repositories) {
@@ -15,13 +21,17 @@ export function createRoutes(repos: Repositories) {
   const auth = new AuthService(repos)
   const transactions = new TransactionService(repos)
   const categories = new CategoryService(repos)
+  const budgets = new BudgetService(repos)
+  const goals = new GoalService(repos)
+  const csv = new CsvService(repos)
+  const limiters = createAuthLimiters()
 
   // auth
-  router.post('/auth/register', async (req, res) => {
+  router.post('/auth/register', limiters.porIp, async (req, res) => {
     const result = await auth.register(registerSchema.parse(req.body))
     res.status(201).json(result)
   })
-  router.post('/auth/login', async (req, res) => {
+  router.post('/auth/login', limiters.porIp, limiters.falhasDeLogin, async (req, res) => {
     res.json(await auth.login(loginSchema.parse(req.body)))
   })
 
@@ -55,6 +65,17 @@ export function createRoutes(repos: Repositories) {
     res.json(await repos.settings.save(req.userId, settingsSchema.parse(req.body)))
   })
 
+  router.get('/transactions/export', async (req, res) => {
+    const { month } = exportQuerySchema.parse(req.query)
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', `attachment; filename="lancamentos-${month ?? 'todos'}.csv"`)
+    res.send(await csv.exportTransactions(req.userId, month))
+  })
+  router.post('/transactions/import', async (req, res) => {
+    const { items } = importSchema.parse(req.body)
+    res.status(201).json(await transactions.importMany(req.userId, items))
+  })
+
   router.get('/transactions', async (req, res) => {
     res.json(await transactions.list(req.userId, listQuerySchema.parse(req.query)))
   })
@@ -68,6 +89,37 @@ export function createRoutes(repos: Repositories) {
   })
   router.delete('/transactions/:id', async (req, res) => {
     await transactions.remove(req.userId, String(req.params.id))
+    res.status(204).send()
+  })
+
+  router.get('/budgets', async (req, res) => {
+    const { month } = budgetQuerySchema.parse(req.query)
+    res.json(await budgets.list(req.userId, month))
+  })
+  router.put('/budgets/:categoryId', async (req, res) => {
+    const { limiteCentavos } = budgetSchema.parse(req.body)
+    res.json(await budgets.set(req.userId, String(req.params.categoryId), limiteCentavos))
+  })
+  router.delete('/budgets/:categoryId', async (req, res) => {
+    await budgets.remove(req.userId, String(req.params.categoryId))
+    res.status(204).send()
+  })
+
+  router.get('/goals', async (req, res) => {
+    res.json(await goals.list(req.userId))
+  })
+  router.post('/goals', async (req, res) => {
+    res.status(201).json(await goals.create(req.userId, goalSchema.parse(req.body)))
+  })
+  router.put('/goals/:id', async (req, res) => {
+    res.json(await goals.update(req.userId, String(req.params.id), goalUpdateSchema.parse(req.body)))
+  })
+  router.post('/goals/:id/deposit', async (req, res) => {
+    const { valorCentavos } = depositSchema.parse(req.body)
+    res.json(await goals.deposit(req.userId, String(req.params.id), valorCentavos))
+  })
+  router.delete('/goals/:id', async (req, res) => {
+    await goals.remove(req.userId, String(req.params.id))
     res.status(204).send()
   })
 

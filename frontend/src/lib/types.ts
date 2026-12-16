@@ -43,3 +43,19 @@ export interface DayPoint {
   dia: number
   despesasCentavos: number
 }
+
+export interface BudgetRow {
+  categoryId: string
+  nome: string
+  cor: string
+  limiteCentavos: number
+  gastoCentavos: number
+}
+
+export interface Goal {
+  id: string
+  nome: string
+  valorAlvoCentavos: number
+  valorAtualCentavos: number
+  prazo: string | null // YYYY-MM-DD
+}

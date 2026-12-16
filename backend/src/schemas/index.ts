@@ -56,3 +56,50 @@ export const summaryQuerySchema = z.object({ month })
 export const monthlyQuerySchema = z.object({
   year: z.string().regex(/^\d{4}$/, 'Use o formato YYYY'),
 })
+
+// data de calendário que realmente existe (2026-02-31 não passa)
+const realDate = date.refine((v) => {
+  const [y, m, d] = v.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+}, 'Data inválida')
+
+const MAX_CENTAVOS = 1_000_000_000 // R$ 10 milhões
+
+export const budgetSchema = z.object({ limiteCentavos: z.number().int().min(0).max(MAX_CENTAVOS) })
+export const budgetQuerySchema = z.object({ month })
+
+export const goalSchema = z.object({
+  nome: z.string().trim().min(1).max(80),
+  valorAlvoCentavos: z.number().int().positive().max(MAX_CENTAVOS),
+  valorAtualCentavos: z.number().int().min(0).max(MAX_CENTAVOS).default(0),
+  prazo: realDate.nullable().default(null),
+})
+export const goalUpdateSchema = z
+  .object({
+    nome: z.string().trim().min(1).max(80),
+    valorAlvoCentavos: z.number().int().positive().max(MAX_CENTAVOS),
+    prazo: realDate.nullable(),
+  })
+  .partial()
+export const depositSchema = z.object({
+  valorCentavos: z.number().int().min(-MAX_CENTAVOS).max(MAX_CENTAVOS).refine((v) => v !== 0, 'Informe um valor diferente de zero'),
+})
+
+export const exportQuerySchema = z.object({ month: month.optional() })
+
+export const importSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        categoryId: z.string().min(1),
+        tipo: z.enum(['receita', 'despesa']),
+        valorCentavos: z.number().int().positive().max(MAX_CENTAVOS),
+        data: realDate,
+        descricao: z.string().max(200).default(''),
+        pago: z.boolean().default(true),
+      }),
+    )
+    .min(1, 'Nenhum lançamento para importar')
+    .max(500, 'Importe no máximo 500 lançamentos por vez'),
+})

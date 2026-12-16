@@ -57,3 +57,18 @@ export interface DayTotal {
 export interface Settings {
   limiteMensalCentavos: number
 }
+
+export interface Budget {
+  categoryId: string
+  limiteCentavos: number
+}
+
+export interface Goal {
+  id: string
+  userId: string
+  nome: string
+  valorAlvoCentavos: number
+  valorAtualCentavos: number
+  prazo: string | null // YYYY-MM-DD
+  createdAt: string
+}

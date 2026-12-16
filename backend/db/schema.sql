@@ -33,3 +33,21 @@ CREATE TABLE IF NOT EXISTS settings (
   user_id                 UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   limite_mensal_centavos  INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS budgets (
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category_id      UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  limite_centavos  INTEGER NOT NULL CHECK (limite_centavos > 0),
+  PRIMARY KEY (user_id, category_id)
+);
+
+CREATE TABLE IF NOT EXISTS goals (
+  id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id               UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nome                  TEXT NOT NULL,
+  valor_alvo_centavos   INTEGER NOT NULL CHECK (valor_alvo_centavos > 0),
+  valor_atual_centavos  INTEGER NOT NULL DEFAULT 0 CHECK (valor_atual_centavos >= 0),
+  prazo                 DATE,
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_goals_user ON goals(user_id);

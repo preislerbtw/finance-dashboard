@@ -1,5 +1,5 @@
 import {
-  Category, CategoryTotal, DayTotal, MonthTotal, NewTransaction, Transaction,
+  Budget, Category, CategoryTotal, DayTotal, Goal, MonthTotal, NewTransaction, Transaction,
   Settings, TransactionFilters, User,
 } from '../types'
 
@@ -19,6 +19,7 @@ export interface CategoryRepository {
 
 export interface TransactionRepository {
   create(data: NewTransaction): Promise<Transaction>
+  createMany(data: NewTransaction[]): Promise<Transaction[]>
   findById(id: string): Promise<Transaction | null>
   findByUser(userId: string, filters?: TransactionFilters): Promise<Transaction[]>
   update(id: string, data: Partial<NewTransaction>): Promise<Transaction>
@@ -34,9 +35,27 @@ export interface SettingsRepository {
   save(userId: string, data: Settings): Promise<Settings>
 }
 
+export interface BudgetRepository {
+  findByUser(userId: string): Promise<Budget[]>
+  upsert(userId: string, categoryId: string, limiteCentavos: number): Promise<Budget>
+  delete(userId: string, categoryId: string): Promise<void>
+}
+
+export interface GoalRepository {
+  create(data: Omit<Goal, 'id' | 'createdAt'>): Promise<Goal>
+  findByUser(userId: string): Promise<Goal[]>
+  findById(id: string): Promise<Goal | null>
+  update(id: string, data: Partial<Pick<Goal, 'nome' | 'valorAlvoCentavos' | 'prazo'>>): Promise<Goal>
+  // soma (ou subtrai) do valor guardado; devolve null se o resultado ficaria negativo ou grande demais
+  addToCurrent(id: string, delta: number): Promise<Goal | null>
+  delete(id: string): Promise<void>
+}
+
 export interface Repositories {
   users: UserRepository
   categories: CategoryRepository
   transactions: TransactionRepository
   settings: SettingsRepository
+  budgets: BudgetRepository
+  goals: GoalRepository
 }

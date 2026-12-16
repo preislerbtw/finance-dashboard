@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import {
-  CategoryRepository, Repositories, SettingsRepository, TransactionRepository, UserRepository,
+  BudgetRepository, CategoryRepository, GoalRepository, Repositories, SettingsRepository,
+  TransactionRepository, UserRepository,
 } from '../interfaces'
-import { Category, Settings, Transaction, User } from '../../types'
+import { Budget, Category, Goal, Settings, Transaction, User } from '../../types'
 
 class InMemoryUserRepository implements UserRepository {
   private items: User[] = []
@@ -52,6 +53,11 @@ class InMemoryTransactionRepository implements TransactionRepository {
     this.items.push(t)
     return t
   }
+
+  async createMany(data: Omit<Transaction, 'id' | 'createdAt'>[]) {
+    return Promise.all(data.map((d) => this.create(d)))
+  }
+
   async findById(id: string) {
     return this.items.find((t) => t.id === id) ?? null
   }
@@ -120,11 +126,63 @@ class InMemorySettingsRepository implements SettingsRepository {
   }
 }
 
+class InMemoryBudgetRepository implements BudgetRepository {
+  private items = new Map<string, Budget & { userId: string }>()
+
+  async findByUser(userId: string) {
+    return [...this.items.values()]
+      .filter((b) => b.userId === userId)
+      .map(({ categoryId, limiteCentavos }) => ({ categoryId, limiteCentavos }))
+  }
+  async upsert(userId: string, categoryId: string, limiteCentavos: number) {
+    this.items.set(`${userId}:${categoryId}`, { userId, categoryId, limiteCentavos })
+    return { categoryId, limiteCentavos }
+  }
+  async delete(userId: string, categoryId: string) {
+    this.items.delete(`${userId}:${categoryId}`)
+  }
+}
+
+const MAX_GOAL_CENTAVOS = 2_000_000_000
+
+class InMemoryGoalRepository implements GoalRepository {
+  private items: Goal[] = []
+
+  async create(data: Omit<Goal, 'id' | 'createdAt'>) {
+    const goal: Goal = { ...data, id: randomUUID(), createdAt: new Date().toISOString() }
+    this.items.push(goal)
+    return goal
+  }
+  async findByUser(userId: string) {
+    return this.items.filter((g) => g.userId === userId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  }
+  async findById(id: string) {
+    return this.items.find((g) => g.id === id) ?? null
+  }
+  async update(id: string, data: Partial<Pick<Goal, 'nome' | 'valorAlvoCentavos' | 'prazo'>>) {
+    const index = this.items.findIndex((g) => g.id === id)
+    this.items[index] = { ...this.items[index], ...data }
+    return this.items[index]
+  }
+  async addToCurrent(id: string, delta: number) {
+    const index = this.items.findIndex((g) => g.id === id)
+    const novo = this.items[index].valorAtualCentavos + delta
+    if (novo < 0 || novo > MAX_GOAL_CENTAVOS) return null
+    this.items[index] = { ...this.items[index], valorAtualCentavos: novo }
+    return this.items[index]
+  }
+  async delete(id: string) {
+    this.items = this.items.filter((g) => g.id !== id)
+  }
+}
+
 export function createInMemoryRepositories(): Repositories {
   return {
     users: new InMemoryUserRepository(),
     categories: new InMemoryCategoryRepository(),
     transactions: new InMemoryTransactionRepository(),
     settings: new InMemorySettingsRepository(),
+    budgets: new InMemoryBudgetRepository(),
+    goals: new InMemoryGoalRepository(),
   }
 }

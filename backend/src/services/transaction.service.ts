@@ -21,6 +21,21 @@ export class TransactionService {
     return this.repos.transactions.create({ ...data, userId })
   }
 
+    // importação em lote: valida tudo antes e grava tudo de uma vez (ou nada)
+  async importMany(userId: string, items: Omit<NewTransaction, 'userId'>[]) {
+    const categories = await this.repos.categories.findByUser(userId)
+    const catById = new Map(categories.map((c) => [c.id, c]))
+    items.forEach((item, i) => {
+      const category = catById.get(item.categoryId)
+      if (!category) throw new AppError(400, `Linha ${i + 1}: categoria inválida`)
+      if (category.tipo !== item.tipo) {
+        throw new AppError(400, `Linha ${i + 1}: a categoria "${category.nome}" é de ${category.tipo}`)
+      }
+    })
+    const created = await this.repos.transactions.createMany(items.map((item) => ({ ...item, userId })))
+    return { imported: created.length }
+  }
+
   list(userId: string, filters: TransactionFilters) {
     return this.repos.transactions.findByUser(userId, filters)
   }
