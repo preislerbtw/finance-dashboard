@@ -3,6 +3,7 @@
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
@@ -10,23 +11,27 @@ A full-stack personal finance application to track income and expenses, organize
 
 ## Features
 
-- **Authentication:** user registration and login with JWT, passwords hashed with bcrypt
+- **Authentication:** registration and login with JWT, passwords hashed with bcrypt
+- **Password recovery:** single-use email link that expires in 30 minutes
 - **Income & expense tracking:** full transaction management
-- **Custom categories:** create and organize your own financial categories
-- **Monthly spending limits:** set limits and monitor your budget
-- **Reports & summaries:** overview of your financial activity
+- **Custom categories:** create and organize your own categories
+- **Budgets:** monthly and per-category spending limits
+- **Savings goals:** target amounts, deadlines and progress tracking
+- **Reports:** charts and monthly summaries
+- **Monthly email report:** sent automatically on the last day of the month
+- **Receipt scanning:** reads a receipt photo with Google Gemini and suggests a category
+- **Import & export:** CSV/OFX bank statement import with duplicate detection, and CSV export
 
 ## Roadmap
 
-- [x] User authentication
-- [x] Financial categories
-- [x] Income and expense tracking
-- [x] Monthly spending limits
-- [ ] **Savings goals:** target amounts, deadlines, and progress tracking
-- [ ] **CSV export:** monthly transactions and financial data
-- [ ] **Bank statement import:** CSV and OFX formats
-- [ ] **AI categorization:** automatic category suggestions with Google Gemini
-- [ ] **Duplicate detection:** flag potential duplicates during imports
+- [x] Authentication and password recovery
+- [x] Categories, transactions and budgets
+- [x] Savings goals
+- [x] CSV export and CSV/OFX import
+- [x] Duplicate detection
+- [x] Receipt scanning with AI
+- [x] Monthly email report
+- [ ] AI categorization for imported statements
 
 ## Tech Stack
 
@@ -34,23 +39,24 @@ A full-stack personal finance application to track income and expenses, organize
 | :--- | :--- |
 | **Frontend** | React, TypeScript, Vite, Tailwind CSS, React Router, Recharts |
 | **Backend** | Node.js, Express, TypeScript, Zod |
+| **Scanner** | Python, FastAPI, Google Gemini |
 | **Database** | PostgreSQL |
 | **Auth** | JWT, bcryptjs |
-| **Infrastructure** | Docker, Docker Compose, Vercel, Supabase, Render |
+| **Email** | Resend |
+| **Infrastructure** | Docker Compose, GitHub Actions, Vercel, Supabase, Render |
 
 ## Project Structure
 
 ```text
 finance-dashboard/
+├── .github/workflows/  # Monthly report scheduler
 ├── backend/            # Express API
-│   ├── db/             # Migrations and database scripts
-│   └── src/
+│   ├── db/             # Schema and migration
+│   ├── src/
+│   └── tests/
 ├── frontend/           # React app
-│   ├── public/
-│   └── src/
-├── scanner/            # Receipt scanning module
+├── scanner/            # Receipt scanning service (FastAPI)
 ├── docker-compose.yml
-├── vercel.json
 └── README.md
 ```
 
@@ -58,11 +64,9 @@ finance-dashboard/
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18+
-- npm
+- [Node.js](https://nodejs.org/) 22+
 - [Docker](https://www.docker.com/) and Docker Compose
-
-> PostgreSQL runs inside Docker, so you don't need to install it locally.
+- Python 3.10+ (only for receipt scanning)
 
 ### Installation
 
@@ -73,17 +77,19 @@ finance-dashboard/
    cd finance-dashboard
    ```
 
-2. **Configure environment variables**
-
-   Create a `.env` file in the `backend/` folder:
+2. **Create a `.env` file in the project root**
 
    ```env
    PORT=3333
    JWT_SECRET=your_jwt_secret
-   DATABASE_URL=postgresql://user:password@localhost:5432/finance_dashboard
-   ```
+   DATABASE_URL=postgresql://finance:finance@localhost:5433/finance
 
-   > Use the same credentials defined in `docker-compose.yml`.
+   # email features
+   RESEND_API_KEY=your_resend_api_key
+   CRON_SECRET=your_cron_secret
+   APP_URL=http://localhost:5173
+   # EMAIL_FROM=Finanças <no-reply@yourdomain.com>
+   ```
 
 3. **Start the database**
 
@@ -110,6 +116,29 @@ finance-dashboard/
 
 6. **Open the app** at [http://localhost:5173](http://localhost:5173)
 
+### Receipt scanner (optional)
+
+Create `scanner/.env`, using the same `JWT_SECRET` as the backend:
+
+```env
+JWT_SECRET=your_jwt_secret
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Then run:
+
+```bash
+cd scanner
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+## Monthly Report
+
+A GitHub Actions workflow calls the API daily from the 28th to the 31st, and the email is only sent on the last day of the month. Add `CRON_SECRET` and `API_URL` to the repository secrets.
+
+> Without a verified domain, Resend only delivers to your own account email.
+
 ## Database
 
 | Table | Description |
@@ -117,9 +146,11 @@ finance-dashboard/
 | `users` | User accounts |
 | `categories` | Financial categories |
 | `transactions` | Income and expenses |
-| `settings` | User financial settings |
+| `settings` | Monthly spending limit |
+| `budgets` | Per-category limits |
+| `goals` | Savings goals |
 
-> 💡 Transaction amounts are stored as **integers in cents** to avoid floating-point precision issues.
+> 💡 Amounts are stored as **integers in cents** to avoid floating-point precision issues.
 
 ## Author
 
