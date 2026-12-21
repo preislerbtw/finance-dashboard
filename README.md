@@ -17,7 +17,8 @@ A full-stack personal finance application to track income and expenses, organize
 - **Custom categories:** create and organize your own categories
 - **Budgets:** monthly and per-category spending limits
 - **Savings goals:** target amounts, deadlines and progress tracking
-- **Reports:** charts and monthly summaries
+- **Monthly reports:** charts, highlights and a comparison with the previous month, printable as PDF
+- **Report history:** browse the report of any past month, with balance, income and expenses at a glance
 - **Monthly email report:** sent automatically on the last day of the month
 - **Receipt scanning:** reads a receipt photo with Google Gemini and suggests a category
 - **Import & export:** CSV/OFX bank statement import with duplicate detection, and CSV export
@@ -31,6 +32,7 @@ A full-stack personal finance application to track income and expenses, organize
 - [x] Duplicate detection
 - [x] Receipt scanning with AI
 - [x] Monthly email report
+- [x] Report history by month
 - [ ] AI categorization for imported statements
 
 ## Tech Stack
@@ -133,9 +135,21 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-## Monthly Report
+## Reports
+
+The **Reports** page shows the summary of a month compared with the previous one: income, expenses, balance, top spending categories and highlights. At the bottom, the **history** lists every month of the year (with a year selector), and clicking a month opens its report.
+
+Reports are calculated from your transactions, so editing an old transaction updates its month automatically.
+
+### Monthly email
 
 A GitHub Actions workflow calls the API daily from the 28th to the 31st, and the email is only sent on the last day of the month. Add `CRON_SECRET` and `API_URL` to the repository secrets.
+
+To test it locally, with the backend running:
+
+```bash
+curl -X POST "http://localhost:3333/api/cron/monthly-report?force=1" -H "Authorization: Bearer YOUR_CRON_SECRET"
+```
 
 > Without a verified domain, Resend only delivers to your own account email.
 
