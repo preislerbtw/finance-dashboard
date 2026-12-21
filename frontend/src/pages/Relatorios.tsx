@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import CategoryDonut from '../components/CategoryDonut'
 import DeltaBadge from '../components/DeltaBadge'
 import { markReportSeen } from '../components/ReportBanner'
+import ReportHistory from '../components/ReportHistory'
 import { brl, currentMonth, monthLabel, monthTitle, shiftMonth } from '../lib/format'
 import { Summary } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
@@ -206,6 +207,8 @@ export default function Relatorios() {
           </div>
         </div>
       )}
+
+      <ReportHistory month={month} onSelect={(m) => setParams({ month: m })} />
     </div>
   )
 }
