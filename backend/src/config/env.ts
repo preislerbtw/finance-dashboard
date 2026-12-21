@@ -23,4 +23,8 @@ export const env = {
   corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   // quantos proxies existem na frente da API (para o limite de tentativas ver o IP certo)
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+  resendApiKey: process.env.RESEND_API_KEY ?? '',
+  emailFrom: process.env.EMAIL_FROM || 'Finanças <onboarding@resend.dev>',
+  appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  cronSecret: process.env.CRON_SECRET ?? '',
 }

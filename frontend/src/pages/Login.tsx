@@ -44,6 +44,9 @@ export default function Login() {
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
         />
+        <Link to="/esqueci-senha" className="block text-right text-sm text-orange-600 hover:underline">
+          Esqueci minha senha
+        </Link>
         <ErrorMessage message={error} />
         <SubmitButton loading={loading}>Entrar</SubmitButton>
       </form>

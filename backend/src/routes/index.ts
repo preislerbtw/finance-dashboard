@@ -1,19 +1,22 @@
 import { Router } from 'express'
+import { env } from '../config/env'
 import { AppError } from '../errors'
 import { requireAuth } from '../middleware/auth'
 import { createAuthLimiters } from '../middleware/rateLimit'
 import { Repositories } from '../repositories/interfaces'
 import {
   budgetQuerySchema, budgetSchema, categorySchema, categoryUpdateSchema, depositSchema,
-  exportQuerySchema, goalSchema, goalUpdateSchema, importSchema, listQuerySchema, loginSchema,
-  monthlyQuerySchema, registerSchema, settingsSchema, summaryQuerySchema, transactionSchema,
-  transactionUpdateSchema,
+  exportQuerySchema, forgotPasswordSchema, goalSchema, goalUpdateSchema, importSchema,
+  listQuerySchema, loginSchema, monthlyQuerySchema, registerSchema, resetPasswordSchema,
+  settingsSchema, summaryQuerySchema, transactionSchema, transactionUpdateSchema,
 } from '../schemas'
 import { AuthService } from '../services/auth.service'
 import { BudgetService } from '../services/budget.service'
 import { CategoryService } from '../services/category.service'
 import { CsvService } from '../services/csv.service'
 import { GoalService } from '../services/goal.service'
+import { PasswordService } from '../services/password.service'
+import { ReportService } from '../services/report.service'
 import { TransactionService } from '../services/transaction.service'
 
 export function createRoutes(repos: Repositories) {
@@ -25,6 +28,8 @@ export function createRoutes(repos: Repositories) {
   const goals = new GoalService(repos)
   const csv = new CsvService(repos)
   const limiters = createAuthLimiters()
+  const password = new PasswordService(repos)
+  const reports = new ReportService(repos)
 
   // auth
   router.post('/auth/register', limiters.porIp, async (req, res) => {
@@ -33,6 +38,25 @@ export function createRoutes(repos: Repositories) {
   })
   router.post('/auth/login', limiters.porIp, limiters.falhasDeLogin, async (req, res) => {
     res.json(await auth.login(loginSchema.parse(req.body)))
+  })
+
+  // e-mail
+  router.post('/auth/forgot-password', limiters.recuperacao, async (req, res) => {
+    await password.solicitar(forgotPasswordSchema.parse(req.body).email)
+    res.json({ message: 'Se o e-mail estiver cadastrado, você receberá um link.' })
+  })
+  router.post('/auth/reset-password', limiters.porIp, async (req, res) => {
+    const { token, senha } = resetPasswordSchema.parse(req.body)
+    await password.redefinir(token, senha)
+    res.status(204).send()
+  })
+
+  // relatório
+  router.post('/cron/monthly-report', async (req, res) => {
+    if (!env.cronSecret || req.headers.authorization !== `Bearer ${env.cronSecret}`) {
+      throw new AppError(401, 'Não autorizado')
+    }
+    res.json(await reports.enviarMensal(req.query.force === '1'))
   })
 
   // rotas protegidas

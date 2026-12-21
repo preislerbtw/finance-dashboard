@@ -7,6 +7,8 @@ export interface UserRepository {
   create(data: Omit<User, 'id' | 'createdAt'>): Promise<User>
   findByEmail(email: string): Promise<User | null>
   findById(id: string): Promise<User | null>
+  findAll(): Promise<User[]>
+  updatePassword(id: string, senhaHash: string): Promise<void>
 }
 
 export interface CategoryRepository {
@@ -59,3 +61,4 @@ export interface Repositories {
   budgets: BudgetRepository
   goals: GoalRepository
 }
+

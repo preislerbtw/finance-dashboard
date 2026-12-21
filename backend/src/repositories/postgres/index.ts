@@ -101,6 +101,15 @@ class PgUserRepository implements UserRepository {
     ]);
     return rows[0] ? mapUser(rows[0]) : null;
   }
+
+    async findAll() {
+    const { rows } = await this.db.query("SELECT * FROM users");
+    return rows.map(mapUser);
+  }
+
+  async updatePassword(id: string, senhaHash: string) {
+    await this.db.query("UPDATE users SET senha_hash = $2 WHERE id = $1", [id, senhaHash]);
+  }
 }
 
 class PgCategoryRepository implements CategoryRepository {

@@ -16,6 +16,7 @@ export function createAuthLimiters() {
   return {
     // teto geral por IP para login e cadastro
     porIp: rateLimit({ ...common, limit: 100 }),
+    recuperacao: rateLimit({ ...common, limit: 5 }),
     // só tentativas de login que falharam, contadas por e-mail: barra força bruta na senha
     falhasDeLogin: rateLimit({
       ...common,

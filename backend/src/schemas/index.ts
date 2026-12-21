@@ -103,3 +103,5 @@ export const importSchema = z.object({
     .min(1, 'Nenhum lançamento para importar')
     .max(500, 'Importe no máximo 500 lançamentos por vez'),
 })
+export const forgotPasswordSchema = loginSchema.pick({ email: true })
+export const resetPasswordSchema = z.object({ token: z.string().min(1), senha: z.string().min(6) })

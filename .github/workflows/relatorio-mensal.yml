@@ -1,0 +1,13 @@
+name: Relatório mensal
+on:
+  schedule:
+    - cron: '0 23 28-31 * *' # 20h em Fortaleza; a API só envia no último dia do mês
+  workflow_dispatch:
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl --fail-with-body --retry 3 --retry-delay 30 --max-time 180 -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.API_URL }}/api/cron/monthly-report"

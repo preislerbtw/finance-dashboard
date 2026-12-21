@@ -19,6 +19,14 @@ class InMemoryUserRepository implements UserRepository {
   async findById(id: string) {
     return this.items.find((u) => u.id === id) ?? null
   }
+
+    async findAll() {
+    return this.items
+  }
+  async updatePassword(id: string, senhaHash: string) {
+    const user = this.items.find((u) => u.id === id)
+    if (user) user.senhaHash = senhaHash
+  }
 }
 
 class InMemoryCategoryRepository implements CategoryRepository {

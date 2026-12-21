@@ -9,6 +9,8 @@ import Transacoes from "./pages/Transacoes";
 import DetailsMonth from "./pages/DetailsMonth";
 import Relatorios from "./pages/Relatorios";
 import Planejamento from "./pages/Planejamento";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 export default function App() {
   return (
@@ -25,6 +27,8 @@ export default function App() {
           <Route path="/mes/:month" element={<DetailsMonth />} />
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/planejamento" element={<Planejamento />} />
+          <Route path="/redefinir-senha" element={<ResetPassword />} />
+          <Route path="/esqueci-senha" element={<ForgotPassword />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
