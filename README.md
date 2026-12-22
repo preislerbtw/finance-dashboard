@@ -166,6 +166,12 @@ curl -X POST "http://localhost:3333/api/cron/monthly-report?force=1" -H "Authori
 
 > 💡 Amounts are stored as **integers in cents** to avoid floating-point precision issues.
 
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [API reference](docs/api.md)
+- [Deployment](docs/deploy.md)
+
 ## Author
 
 **Jorge Preisler** — [@preislerbtw](https://github.com/preislerbtw)
