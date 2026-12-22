@@ -9,6 +9,8 @@
 
 A full-stack personal finance application to track income and expenses, organize transactions by category, and keep monthly spending under control.
 
+![Dashboard](docs/screenshots/DashboardMenuScrenshoot.png)
+
 ## Features
 
 - **Authentication:** registration and login with JWT, passwords hashed with bcrypt
@@ -58,6 +60,8 @@ finance-dashboard/
 │   └── tests/
 ├── frontend/           # React app
 ├── scanner/            # Receipt scanning service (FastAPI)
+├── docs/               # Architecture, API and deployment guides
+│   └── screenshots/
 ├── docker-compose.yml
 └── README.md
 ```
