@@ -18,6 +18,7 @@ A full-stack personal finance application to track income and expenses, organize
 - **Income & expense tracking:** full transaction management
 - **Custom categories:** create and organize your own categories
 - **Budgets:** monthly and per-category spending limits
+- **Monthly limit:** a spending limit for each month that starts empty every month, with a button to add extra money to it. The dashboard balance shows how much of it is left
 - **Savings goals:** target amounts, deadlines and progress tracking
 - **Monthly reports:** charts, highlights and a comparison with the previous month, printable as PDF
 - **Report history:** browse the report of any past month, with balance, income and expenses at a glance
@@ -29,6 +30,7 @@ A full-stack personal finance application to track income and expenses, organize
 
 - [x] Authentication and password recovery
 - [x] Categories, transactions and budgets
+- [x] Monthly limit with extra money
 - [x] Savings goals
 - [x] CSV export and CSV/OFX import
 - [x] Duplicate detection
@@ -122,6 +124,8 @@ finance-dashboard/
 
 6. **Open the app** at [http://localhost:5173](http://localhost:5173)
 
+> After pulling updates that add tables, run `npm run db:migrate` again. It only creates what is missing and never deletes data.
+
 ### Receipt scanner (optional)
 
 Create `scanner/.env`, using the same `JWT_SECRET` as the backend:
@@ -138,6 +142,14 @@ cd scanner
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
+
+## Monthly Limit
+
+The **Monthly limit** card on the dashboard is set for each month. Every month starts without a limit, so you define it again when the month begins. The limit is the total money you have for the month, including what you already spent.
+
+- **Edit (pencil):** replaces the month's limit.
+- **+ Add:** sums extra money you received to the month's limit.
+- **Balance:** when a limit is set, the dashboard balance shows how much of it is left (limit minus expenses). Without a limit, it shows income minus expenses.
 
 ## Reports
 
@@ -164,7 +176,7 @@ curl -X POST "http://localhost:3333/api/cron/monthly-report?force=1" -H "Authori
 | `users` | User accounts |
 | `categories` | Financial categories |
 | `transactions` | Income and expenses |
-| `settings` | Monthly spending limit |
+| `monthly_limits` | Spending limit of each month |
 | `budgets` | Per-category limits |
 | `goals` | Savings goals |
 
