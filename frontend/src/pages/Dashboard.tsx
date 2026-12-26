@@ -44,6 +44,7 @@ export default function Dashboard() {
   const dailyRaw = useFetch<DayPoint[]>(`/dashboard/daily?month=${month}`).data
   const recentRaw = useFetch<Transaction[]>(`/transactions?month=${month}`).data
   const categories = useFetch<Category[]>('/categories').data
+  const settings = useFetch<{ limiteMensalCentavos: number }>(`/settings?month=${month}`)
 
   const monthly = useMemo(
     () => (monthlyRaw ?? []).map((m) => ({ mes: MESES[m.mes - 1], despesas: m.despesasCentavos, receitas: m.receitasCentavos })),
@@ -59,6 +60,9 @@ export default function Dashboard() {
 
   const despesas = summary?.totalDespesasCentavos ?? 0
   const receitas = summary?.totalReceitasCentavos ?? 0
+  const limite = settings.data?.limiteMensalCentavos ?? 0
+  // com limite definido, o saldo é o que ainda resta dele; sem limite, receitas - despesas
+  const saldo = limite > 0 ? limite - despesas : receitas - despesas
   const porCategoria = summary?.despesasPorCategoria ?? []
   const prevDespesas = previous?.totalDespesasCentavos ?? 0
   const prevReceitas = previous?.totalReceitasCentavos ?? 0
@@ -119,7 +123,7 @@ export default function Dashboard() {
           icon={<ArrowUpRight size={18} />}
           footer={<DeltaBadge current={receitas} previous={prevReceitas} />}
         />
-        <StatCard label="Saldo" value={brl(receitas - despesas)} icon={<Wallet size={18} />} />
+        <StatCard label="Saldo" value={brl(saldo)} icon={<Wallet size={18} />} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -184,7 +188,7 @@ export default function Dashboard() {
           </div>
         </Card>
 
-        <LimitCard despesas={despesas} className="lg:col-span-2" />
+        <LimitCard despesas={despesas} month={month} limite={limite} onSaved={settings.reload} className="lg:col-span-2" />
       </div>
 
       <Card title="Últimos lançamentos">

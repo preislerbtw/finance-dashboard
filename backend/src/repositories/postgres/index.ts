@@ -306,21 +306,32 @@ class PgTransactionRepository implements TransactionRepository {
 class PgSettingsRepository implements SettingsRepository {
   constructor(private db: Pool) {}
 
-  async get(userId: string): Promise<Settings> {
+    async get(userId: string, month: string): Promise<Settings> {
     const { rows } = await this.db.query(
-      "SELECT limite_mensal_centavos FROM settings WHERE user_id = $1",
-      [userId],
+      "SELECT limite_centavos FROM monthly_limits WHERE user_id = $1 AND month = $2",
+      [userId, month],
     );
-    return { limiteMensalCentavos: rows[0]?.limite_mensal_centavos ?? 0 };
+    return { limiteMensalCentavos: rows[0]?.limite_centavos ?? 0 };
   }
-  async save(userId: string, data: Settings): Promise<Settings> {
+  async save(userId: string, month: string, limiteCentavos: number): Promise<Settings> {
     const { rows } = await this.db.query(
-      `INSERT INTO settings (user_id, limite_mensal_centavos) VALUES ($1, $2)
-       ON CONFLICT (user_id) DO UPDATE SET limite_mensal_centavos = EXCLUDED.limite_mensal_centavos
-       RETURNING limite_mensal_centavos`,
-      [userId, data.limiteMensalCentavos],
+      `INSERT INTO monthly_limits (user_id, month, limite_centavos) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, month) DO UPDATE SET limite_centavos = EXCLUDED.limite_centavos
+       RETURNING limite_centavos`,
+      [userId, month, limiteCentavos],
     );
-    return { limiteMensalCentavos: rows[0].limite_mensal_centavos };
+    return { limiteMensalCentavos: rows[0].limite_centavos };
+  }
+  // soma ao valor que já existe no mês (cria o mês se ainda não houver limite)
+  async add(userId: string, month: string, valorCentavos: number): Promise<Settings> {
+    const { rows } = await this.db.query(
+      `INSERT INTO monthly_limits (user_id, month, limite_centavos) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, month)
+       DO UPDATE SET limite_centavos = LEAST(monthly_limits.limite_centavos + EXCLUDED.limite_centavos, 1000000000)
+       RETURNING limite_centavos`,
+      [userId, month, valorCentavos],
+    );
+    return { limiteMensalCentavos: rows[0].limite_centavos };
   }
 }
 

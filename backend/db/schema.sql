@@ -51,3 +51,11 @@ CREATE TABLE IF NOT EXISTS goals (
   created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_goals_user ON goals(user_id);
+
+-- limite de gastos de cada mês (começa vazio a cada mês novo)
+CREATE TABLE IF NOT EXISTS monthly_limits (
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  month            CHAR(7) NOT NULL,
+  limite_centavos  INTEGER NOT NULL CHECK (limite_centavos >= 0),
+  PRIMARY KEY (user_id, month)
+);

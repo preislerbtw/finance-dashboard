@@ -33,8 +33,9 @@ export interface TransactionRepository {
 }
 
 export interface SettingsRepository {
-  get(userId: string): Promise<Settings>
-  save(userId: string, data: Settings): Promise<Settings>
+  get(userId: string, month: string): Promise<Settings>
+  save(userId: string, month: string, limiteCentavos: number): Promise<Settings>
+  add(userId: string, month: string, valorCentavos: number): Promise<Settings>
 }
 
 export interface BudgetRepository {

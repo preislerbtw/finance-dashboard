@@ -41,8 +41,14 @@ export const transactionUpdateSchema = z
   .object({ ...transactionFields, descricao: z.string(), pago: z.boolean() })
   .partial()
 
+export const settingsQuerySchema = z.object({ month })
 export const settingsSchema = z.object({
-  limiteMensalCentavos: z.number().int().min(0),
+  month,
+  limiteMensalCentavos: z.number().int().min(0).max(1_000_000_000),
+})
+export const settingsAddSchema = z.object({
+  month,
+  valorCentavos: z.number().int().positive().max(1_000_000_000),
 })
 
 export const listQuerySchema = z.object({

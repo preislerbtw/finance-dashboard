@@ -123,14 +123,20 @@ class InMemoryTransactionRepository implements TransactionRepository {
 }
 
 class InMemorySettingsRepository implements SettingsRepository {
-  private items = new Map<string, Settings>()
+  private items = new Map<string, number>()
+  private key = (userId: string, month: string) => `${userId}:${month}`
 
-  async get(userId: string) {
-    return this.items.get(userId) ?? { limiteMensalCentavos: 0 }
+  async get(userId: string, month: string): Promise<Settings> {
+    return { limiteMensalCentavos: this.items.get(this.key(userId, month)) ?? 0 }
   }
-  async save(userId: string, data: Settings) {
-    this.items.set(userId, data)
-    return data
+  async save(userId: string, month: string, limiteCentavos: number): Promise<Settings> {
+    this.items.set(this.key(userId, month), limiteCentavos)
+    return { limiteMensalCentavos: limiteCentavos }
+  }
+  async add(userId: string, month: string, valorCentavos: number): Promise<Settings> {
+    const total = Math.min((this.items.get(this.key(userId, month)) ?? 0) + valorCentavos, 1_000_000_000)
+    this.items.set(this.key(userId, month), total)
+    return { limiteMensalCentavos: total }
   }
 }
 

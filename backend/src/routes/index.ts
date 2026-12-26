@@ -8,7 +8,7 @@ import {
   budgetQuerySchema, budgetSchema, categorySchema, categoryUpdateSchema, depositSchema,
   exportQuerySchema, forgotPasswordSchema, goalSchema, goalUpdateSchema, importSchema,
   listQuerySchema, loginSchema, monthlyQuerySchema, registerSchema, resetPasswordSchema,
-  settingsSchema, summaryQuerySchema, transactionSchema, transactionUpdateSchema,
+  settingsQuerySchema, settingsSchema, settingsAddSchema, summaryQuerySchema, transactionSchema, transactionUpdateSchema,
 } from '../schemas'
 import { AuthService } from '../services/auth.service'
 import { BudgetService } from '../services/budget.service'
@@ -82,11 +82,19 @@ export function createRoutes(repos: Repositories) {
     res.status(204).send()
   })
 
+  // limite de gastos de um mês (cada mês começa sem limite)
   router.get('/settings', async (req, res) => {
-    res.json(await repos.settings.get(req.userId))
+    const { month } = settingsQuerySchema.parse(req.query)
+    res.json(await repos.settings.get(req.userId, month))
   })
   router.put('/settings', async (req, res) => {
-    res.json(await repos.settings.save(req.userId, settingsSchema.parse(req.body)))
+    const { month, limiteMensalCentavos } = settingsSchema.parse(req.body)
+    res.json(await repos.settings.save(req.userId, month, limiteMensalCentavos))
+  })
+  // soma um valor ao limite que já existe no mês
+  router.post('/settings/add', async (req, res) => {
+    const { month, valorCentavos } = settingsAddSchema.parse(req.body)
+    res.json(await repos.settings.add(req.userId, month, valorCentavos))
   })
 
   router.get('/transactions/export', async (req, res) => {
