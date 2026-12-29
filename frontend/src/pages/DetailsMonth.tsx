@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Wallet, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Wallet, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -32,11 +32,13 @@ export default function MesDetalhe() {
   const { ink, grid, axis, tooltipStyle } = useChartColors()
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [diaSelecionado, setDiaSelecionado] = useState<number | null>(null)
+  const [abertas, setAbertas] = useState<Set<string>>(new Set()) // categorias com a lista aberta
 
   const summary = useFetch<Summary>(`/dashboard/summary?month=${mes}`).data
   const dailyRaw = useFetch<DayPoint[]>(`/dashboard/daily?month=${mes}`).data
   const { data: transacoesRaw, loading } = useFetch<Transaction[]>(`/transactions?month=${mes}`)
   const categories = useFetch<Category[]>('/categories').data
+  const settings = useFetch<{ limiteMensalCentavos: number }>(`/settings?month=${mes}`).data
 
   const catById = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c])), [categories])
   const isCurrent = mes === currentMonth()
@@ -59,14 +61,36 @@ export default function MesDetalhe() {
     return [...porDia.entries()]
   }, [transacoesRaw, filtro, diaSelecionado])
 
+  // despesas do mês separadas por categoria, da compra mais recente para a mais antiga
+  const gastosPorCategoria = useMemo(() => {
+    const map = new Map<string, Transaction[]>()
+    for (const t of transacoesRaw ?? []) {
+      if (t.tipo !== 'despesa') continue
+      map.set(t.categoryId, [...(map.get(t.categoryId) ?? []), t])
+    }
+    for (const lista of map.values()) lista.sort((a, b) => b.data.localeCompare(a.data))
+    return map
+  }, [transacoesRaw])
+
   const total = grupos.reduce((s, [, ts]) => s + ts.length, 0)
 
   if (!valido) return <Navigate to="/" replace />
 
   const despesas = summary?.totalDespesasCentavos ?? 0
   const receitas = summary?.totalReceitasCentavos ?? 0
+  const limite = settings?.limiteMensalCentavos ?? 0
+  // com limite definido, o saldo é o que ainda resta dele; sem limite, receitas - despesas
+  const saldo = limite > 0 ? limite - despesas : receitas - despesas
   const porCategoria = summary?.despesasPorCategoria ?? []
   const totalCat = porCategoria.reduce((s, c) => s + c.total, 0)
+
+  function alternarCategoria(id: string) {
+    setAbertas((atual) => {
+      const novo = new Set(atual)
+      if (!novo.delete(id)) novo.add(id)
+      return novo
+    })
+  }
 
   function selecionarDia(index: unknown) {
     const ponto = daily[Number(index)]
@@ -111,7 +135,7 @@ export default function MesDetalhe() {
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard highlight label="Despesas do mês" value={brl(despesas)} icon={<ArrowDownRight size={18} />} />
         <StatCard label="Receitas do mês" value={brl(receitas)} icon={<ArrowUpRight size={18} />} />
-        <StatCard label="Saldo" value={brl(receitas - despesas)} icon={<Wallet size={18} />} />
+        <StatCard label="Saldo" value={brl(saldo)} icon={<Wallet size={18} />} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -161,19 +185,47 @@ export default function MesDetalhe() {
             <p className="text-sm text-neutral-500">Nenhuma despesa neste mês.</p>
           ) : (
             <ul className="space-y-4">
-              {porCategoria.map((c) => (
-                <li key={c.categoryId}>
-                  <div className="flex justify-between text-sm">
-                    <span className="font-medium text-neutral-800">{c.nome}</span>
-                    <span className="text-neutral-500">
-                      {brl(c.total)} <span className="text-neutral-400">({Math.round((c.total / totalCat) * 100)}%)</span>
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-2 rounded-full bg-neutral-100">
-                    <div className="h-2 rounded-full" style={{ width: `${(c.total / totalCat) * 100}%`, background: c.cor }} />
-                  </div>
-                </li>
-              ))}
+              {porCategoria.map((c) => {
+                const gastos = gastosPorCategoria.get(c.categoryId) ?? []
+                const aberta = abertas.has(c.categoryId)
+                return (
+                  <li key={c.categoryId}>
+                    <button
+                      onClick={() => alternarCategoria(c.categoryId)}
+                      aria-expanded={aberta}
+                      className="block w-full text-left"
+                    >
+                      <span className="flex justify-between text-sm">
+                        <span className="flex items-center gap-1.5 font-medium text-neutral-800">
+                          <ChevronDown size={14} className={`text-neutral-400 transition ${aberta ? 'rotate-180' : ''}`} />
+                          {c.nome}
+                          <span className="text-xs font-normal text-neutral-400">{gastos.length}</span>
+                        </span>
+                        <span className="text-neutral-500">
+                          {brl(c.total)} <span className="text-neutral-400">({Math.round((c.total / totalCat) * 100)}%)</span>
+                        </span>
+                      </span>
+                      <span className="mt-1.5 block h-2 rounded-full bg-neutral-100">
+                        <span className="block h-2 rounded-full" style={{ width: `${(c.total / totalCat) * 100}%`, background: c.cor }} />
+                      </span>
+                    </button>
+
+                    {aberta && (
+                      <ul className="mt-3 space-y-2.5 border-l-2 pl-3" style={{ borderColor: c.cor }}>
+                        {gastos.map((t) => (
+                          <li key={t.id} className="flex items-start justify-between gap-3 text-sm">
+                            <div className="min-w-0">
+                              <p className="truncate text-neutral-800">{t.descricao || 'Sem descrição'}</p>
+                              <p className="text-xs text-neutral-500">{formatDate(t.data)}</p>
+                            </div>
+                            <span className="shrink-0 font-medium text-neutral-950">{brl(t.valorCentavos)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </Card>
